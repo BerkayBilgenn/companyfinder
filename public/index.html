@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>LeadForge — Atlas</title>
+  <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/atlas.css">
+  <link rel="stylesheet" href="/opportunities.css">
+  <link rel="stylesheet" href="/management.css">
+</head>
+<body data-workspace="directory">
+  <!--
+    Asked for: Daha hareketli, baştan tasarlanan arayüzde bulunan firmalara hızlı erişim.
+    Added: Sıcak kâğıt ve mürekkep, hareketli şehir dağılımı, arama ve sayfalı kayıt listesi.
+    Scenes: Firma rehberi → canlı şehir dağılımı → kayıtlar → seçimle açılan firma detayı.
+    Actions: Yeni tarama, firmayı incele, şehri haritada aç. Mevcut 3B görünümler menüde.
+  -->
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-radar" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 12l6-6"></path>
+    </symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24">
+      <circle cx="6" cy="7" r="2.4"></circle>
+      <circle cx="18" cy="6" r="2.4"></circle>
+      <circle cx="12" cy="18" r="2.4"></circle>
+      <path d="m8.2 8.1 7.4-1.2M7.2 9.2l3.6 6.6M16.8 8.2l-3.6 7.6"></path>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <ellipse cx="12" cy="12" rx="4" ry="9"></ellipse>
+      <path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"></path>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"></circle>
+      <path d="m16 16 5 5"></path>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 7v5l3 2"></path>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.4.5.8 1 .9.3.1.6.1.9.1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"></path>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"></path>
+    </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"></path></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m8 10 4 4 4-4"></path>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M14 4h6v6M20 4l-9 9"></path>
+      <path d="M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"></path>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path>
+    </symbol>
+    <symbol id="i-save" viewBox="0 0 24 24">
+      <path d="M5 3h11l3 3v15H5z"></path>
+      <path d="M8 3v6h8V3M8 21v-7h8v7"></path>
+    </symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24">
+      <path d="M20 7h-5V2"></path>
+      <path d="M20 7a8 8 0 0 0-14-2L4 7"></path>
+      <path d="M4 17h5v5"></path>
+      <path d="M4 17a8 8 0 0 0 14 2l2-2"></path>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3 2.5 20h19z"></path>
+      <path d="M12 9v5M12 17.5v.5"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 4 4L19 6"></path>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.2"></circle>
+      <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path>
+      <path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 14.2c1.8.4 2.9 2 3.2 4.3"></path>
+    </symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24">
+      <path d="M3 12h4l2.2-6 4.1 12L16 12h5"></path>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path>
+    </symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24">
+      <path d="M4 4h16v16H4z"></path>
+      <path d="M4 14h5l2 3h2l2-3h5"></path>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="m12 2 2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8z"></path>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 6l6 6-6 6"></path>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+      <path d="M3 9h18M9 9v11M13 13h4m-4 3h4"></path>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24">
+      <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"></path>
+      <circle cx="12" cy="9" r="2.4"></circle>
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5z"></path>
+      <path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path>
+    </symbol>
+  </svg>
+
+  <canvas id="network-webgl" hidden aria-hidden="true"></canvas>
+  <canvas id="stage" tabindex="0" hidden aria-label="3B sahne"></canvas>
+  <div class="vignette" aria-hidden="true" hidden></div>
+
+  <section class="city-map" id="city-map" aria-label="Şehir haritası" hidden>
+    <div class="city-map-canvas" id="city-map-canvas"></div>
+    <canvas class="atlas-city-preview" id="atlas-city-preview" aria-hidden="true" hidden></canvas>
+    <div class="city-map-loading" id="city-map-loading" hidden>
+      <span class="city-map-spinner" aria-hidden="true"></span>
+      <strong>Harita yükleniyor</strong>
+      <small>OpenStreetMap · OpenFreeMap</small>
+    </div>
+    <div class="city-map-error" id="city-map-error" hidden>
+      <span class="city-map-error-icon"><svg><use href="#i-globe"></use></svg></span>
+      <strong id="city-map-error-title">Harita açılamadı</strong>
+      <p id="city-map-error-text">Harita servisine ulaşılamadı.</p>
+      <button class="btn btn-ghost btn-sm" id="city-map-retry" type="button"><svg><use href="#i-sync"></use></svg>Tekrar dene</button>
+    </div>
+    <div class="city-map-banner" id="city-map-banner" hidden></div>
+    <div class="map-tooltip" id="map-tooltip" hidden></div>
+  </section>
+
+  <aside class="atlas-panel city-panel" id="city-panel" aria-labelledby="city-title" hidden>
+    <div class="atlas-panel-head city-panel-head">
+      <div class="city-panel-heading">
+        <button class="icon-btn city-back" id="city-back" type="button" aria-label="Küreye dön">
+          <svg><use href="#i-arrow"></use></svg>
+        </button>
+        <div class="sheet-title">
+          <span class="atlas-section-label">Şehir görünümü</span>
+          <h2 id="city-title">—</h2>
+          <p id="city-meta"></p>
+        </div>
+      </div>
+    </div>
+    <div class="atlas-city-filters">
+      <label class="atlas-find">
+        <svg aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="city-filter" type="search" aria-label="Şehirde firma ara" placeholder="Firma veya alan adı ara" autocomplete="off">
+      </label>
+      <label class="atlas-city-select">
+        <span class="sr-only">Şehirdeki sektör</span>
+        <select id="city-sectors"><option value="">Tüm sektörler</option></select>
+        <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+      </label>
+    </div>
+    <div class="atlas-panel-scroll city-panel-body">
+      <div class="city-geocode" id="city-geocode">
+        <span class="city-geocode-dot" aria-hidden="true"></span>
+        <span class="city-geocode-text" id="city-geocode-text">konumlar hazır</span>
+        <button class="city-geocode-run" id="city-geocode-run" type="button">çöz</button>
+      </div>
+      <div class="city-toggles">
+        <label class="city-toggle">
+          <input type="checkbox" id="city-heatmap">
+          <span class="city-toggle-track" aria-hidden="true"></span>
+          <span>Isı haritası</span>
+        </label>
+        <label class="city-toggle">
+          <input type="checkbox" id="city-buildings" checked>
+          <span class="city-toggle-track" aria-hidden="true"></span>
+          <span>3B binalar</span>
+        </label>
+      </div>
+
+      <div class="city-list" id="city-list"></div>
+    </div>
+    <div class="atlas-panel-foot city-panel-foot">
+      <span class="city-foot-note" id="city-foot-note"></span>
+    </div>
+  </aside>
+
+  <header class="workspace-top">
+    <button class="workspace-skip" type="button" id="workspace-skip">İçeriğe geç</button>
+    <div class="workspace-location">
+      <span>Çalışma alanı</span><span class="workspace-slash" aria-hidden="true">/</span>
+      <strong id="workspace-view-name">Firmalar</strong>
+      <span class="hud-stats" id="hud-stats" hidden>—</span>
+    </div>
+    <div class="workspace-actions">
+      <button class="health-pill" id="health-pill" type="button" aria-label="Firecrawl bağlantı durumu">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="health-label">Bağlanıyor</span>
+      </button>
+      <button class="workspace-search" id="search-open" type="button" aria-label="Hızlı arama">
+        <svg aria-hidden="true"><use href="#i-search"></use></svg><kbd>⌘ K</kbd>
+      </button>
+      <button class="btn btn-primary" id="scan-open" type="button" data-cta="yeni-tarama">
+        <svg aria-hidden="true"><use href="#i-plus"></use></svg><span>Yeni tarama</span>
+      </button>
+    </div>
+  </header>
+
+  <aside class="workspace-rail" aria-label="LeadForge çalışma alanı">
+    <a class="workspace-brand" href="#/leads" aria-label="LeadForge firma rehberi">
+      <span class="workspace-logo"><svg aria-hidden="true"><use href="#i-radar"></use></svg></span>
+      <span>LeadForge<small>Atlas</small></span>
+    </a>
+    <nav class="workspace-navigation" aria-label="Görünümler">
+      <span class="workspace-group-label">Keşif</span>
+      <a href="#/leads" class="workspace-nav-link is-active" id="directory-nav" aria-current="page">
+        <svg aria-hidden="true"><use href="#i-list"></use></svg><span>Firmalar</span>
+      </a>
+      <a href="#/network" class="workspace-nav-link" id="opportunity-nav">
+        <svg aria-hidden="true"><use href="#i-spark"></use></svg><span>Fırsatlar</span>
+      </a>
+      <button class="workspace-nav-link dock-btn" type="button" data-lens="map" aria-pressed="false">
+        <svg aria-hidden="true"><use href="#i-globe"></use></svg><span>Harita</span>
+      </button>
+      <span class="workspace-group-label workspace-management-label">Yönetim</span>
+      <a class="workspace-nav-link" id="history-open" href="#/scans">
+        <svg aria-hidden="true"><use href="#i-clock"></use></svg><span>Geçmiş</span>
+      </a>
+      <a class="workspace-nav-link" id="settings-open" href="#/settings">
+        <svg aria-hidden="true"><use href="#i-settings"></use></svg><span>Ayarlar</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="directory" id="directory" tabindex="-1" aria-labelledby="directory-title">
+    <div class="directory-inner">
+      <div class="directory-hero">
+        <section class="directory-intro">
+          <h1 id="directory-title">Firma <em>rehberi</em></h1>
+          <p>Tarama sonuçlarını bul, incele ve takip et.</p>
+          <dl class="directory-metrics">
+            <div><dt>Toplam firma</dt><dd id="directory-total">—</dd></div>
+            <div><dt>Şehir</dt><dd id="directory-cities">—</dd></div>
+            <div><dt>Sektör</dt><dd id="directory-sectors">—</dd></div>
+            <div><dt>E-postası olan</dt><dd id="directory-email">—</dd></div>
+          </dl>
+        </section>
+        <section class="coverage" id="coverage" aria-labelledby="coverage-title">
+          <div class="coverage-orbits" aria-hidden="true">
+            <span class="coverage-ring coverage-ring-grid"></span>
+            <span class="coverage-ring coverage-ring-outer"><i></i></span>
+            <span class="coverage-ring coverage-ring-middle"><i></i></span>
+            <span class="coverage-ring coverage-ring-inner"><i></i></span>
+            <span class="coverage-sweep"></span>
+            <span class="coverage-core"><i></i></span>
+            <span class="coverage-axis coverage-axis-x"></span>
+            <span class="coverage-axis coverage-axis-y"></span>
+          </div>
+          <div class="coverage-content">
+            <div class="coverage-header">
+              <svg aria-hidden="true"><use href="#i-pin"></use></svg>
+              <h2 id="coverage-title">Şehir dağılımı</h2>
+            </div>
+            <div class="coverage-cities" id="coverage-cities"><p class="coverage-empty">Yükleniyor…</p></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="directory-list" aria-labelledby="directory-list-title">
+        <div class="directory-list-header">
+          <h2 id="directory-list-title" tabindex="-1">Bulunan firmalar</h2>
+          <span id="directory-results" role="status">Yükleniyor…</span>
+        </div>
+        <form class="directory-filters" id="directory-filters" role="search" aria-label="Firma ara ve filtrele">
+          <label class="directory-search">
+            <span class="sr-only">Firma ara</span>
+            <svg aria-hidden="true"><use href="#i-search"></use></svg>
+            <input type="search" id="directory-search" name="search" placeholder="Firma, alan adı, e-posta" autocomplete="off">
+          </label>
+          <label class="directory-select">
+            <span class="sr-only">Şehir</span>
+            <select id="directory-city" name="city"><option value="">Şehir</option></select>
+            <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </label>
+          <label class="directory-select directory-sector-select">
+            <span class="sr-only">Sektör</span>
+            <select id="directory-sector" name="sector"><option value="">Sektör</option></select>
+            <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </label>
+          <label class="directory-select">
+            <span class="sr-only">Durum</span>
+            <select id="directory-status" name="status">
+              <option value="">Durum</option><option value="new">Yeni</option>
+              <option value="contacted">İletişimde</option><option value="qualified">Nitelikli</option>
+              <option value="rejected">Elenen</option>
+            </select>
+            <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </label>
+          <label class="directory-select directory-sort">
+            <span class="sr-only">Sırala</span>
+            <select id="directory-sort" name="sort">
+              <option value="score">Skora göre</option><option value="created">En yeni kayıt</option>
+              <option value="recent">Son görülme</option><option value="name">Firma adına göre</option>
+            </select>
+            <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </label>
+          <button class="directory-clear" id="directory-clear" type="button" aria-label="Filtreleri temizle" title="Filtreleri temizle">
+            <svg aria-hidden="true"><use href="#i-sync"></use></svg>
+          </button>
+        </form>
+        <div class="directory-table" id="directory-table" hidden>
+          <table aria-labelledby="directory-list-title">
+            <thead><tr>
+              <th scope="col">Firma</th><th scope="col" class="directory-col-sector">Sektör</th>
+              <th scope="col" class="directory-col-city">Şehir</th><th scope="col" class="directory-col-contact">İletişim</th>
+              <th scope="col" class="directory-col-status">Durum</th><th scope="col" class="directory-col-score">Skor</th>
+              <th scope="col" class="directory-col-arrow"><span class="sr-only">Detay</span></th>
+            </tr></thead>
+            <tbody id="directory-rows"></tbody>
+          </table>
+        </div>
+        <div class="directory-feedback" id="directory-feedback" role="status" hidden>
+          <strong id="directory-feedback-title"></strong>
+          <p id="directory-feedback-copy"></p>
+          <button class="directory-clear" id="directory-retry" type="button" hidden>Tekrar dene</button>
+        </div>
+        <div class="directory-paging" id="directory-paging" hidden>
+          <span id="directory-range"></span>
+          <div>
+            <button id="directory-previous" type="button" aria-label="Önceki sayfa"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            <button id="directory-next" type="button" aria-label="Sonraki sayfa"><svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </div>
+        <noscript><p>Firma listesini yüklemek için JavaScript’i etkinleştir.</p></noscript>
+      </section>
+    </div>
+  </main>
+
+  <main class="opportunity-page" id="opportunity-page" tabindex="-1" aria-labelledby="opportunity-title" hidden>
+    <div class="opportunity-inner">
+      <header class="opportunity-hero">
+        <div>
+          <h2 id="opportunity-title" aria-level="1">Fırsat <em>analizi</em></h2>
+          <p>Taramalarda bulunan sinyalleri karşılaştır ve inceleyeceğin firmayı seç.</p>
+        </div>
+        <dl class="opportunity-metrics">
+          <div><dt>Sinyal bulunan firma</dt><dd id="opportunity-total">–</dd></div>
+          <div><dt>İletişim bilgisi bulunan</dt><dd id="opportunity-reachable">–</dd></div>
+        </dl>
+      </header>
+
+      <div class="opportunity-toolbar">
+        <label class="opportunity-select">
+          <span>Sektör</span>
+          <select id="opportunity-sector" disabled><option value="">Tüm sektörler</option></select>
+          <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+        </label>
+        <label class="opportunity-toggle">
+          <input id="opportunity-contact" type="checkbox" disabled>
+          <span>İletişim bilgisi olanlar</span>
+        </label>
+        <a class="opportunity-graph-link" href="#/network/3d">
+          <svg aria-hidden="true"><use href="#i-graph"></use></svg>3B Ağı aç
+        </a>
+      </div>
+
+      <div class="opportunity-load">
+        <p id="opportunity-notice" role="status" hidden></p>
+        <button class="opportunity-reset" id="opportunity-retry" type="button" hidden>Tekrar dene</button>
+      </div>
+
+      <div class="opportunity-analysis">
+        <section class="opportunity-chart" aria-labelledby="opportunity-chart-title">
+          <div class="opportunity-chart-head">
+            <div>
+              <h3 id="opportunity-chart-title" aria-level="2">Tarama sinyalleri</h3>
+              <p>Listeyi daraltmak için bir sinyal seç.</p>
+            </div>
+            <span id="opportunity-sample">–</span>
+          </div>
+          <div class="opportunity-signals" id="opportunity-signals"></div>
+        </section>
+
+        <section class="opportunity-feature" aria-labelledby="opportunity-feature-title">
+          <div class="opportunity-feature-head">
+            <h3 id="opportunity-feature-title" aria-level="2">Öne çıkan firma</h3>
+          </div>
+          <div class="opportunity-spotlight" id="opportunity-spotlight">
+            <p>Firma kayıtları yükleniyor…</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="opportunity-queue" aria-labelledby="opportunity-queue-title">
+        <header class="opportunity-queue-title">
+          <div>
+            <h3 id="opportunity-queue-title" aria-level="2">İnceleme listesi</h3>
+            <div class="opportunity-queue-filter">
+              <span id="opportunity-filter-note">Tüm sinyaller</span>
+              <button class="opportunity-reset" id="opportunity-reset" type="button" hidden>Filtreyi kaldır</button>
+            </div>
+          </div>
+          <span id="opportunity-queue-count" role="status"></span>
+        </header>
+        <div class="opportunity-queue-head" id="opportunity-queue-head" aria-hidden="true" hidden>
+          <span>Firma</span><span>Sinyal</span><span>İletişim</span><span>Skor</span>
+        </div>
+        <ul class="opportunity-rows" id="opportunity-rows" hidden></ul>
+        <p class="opportunity-empty" id="opportunity-empty" hidden>Bu filtrelerle eşleşen firma bulunamadı.</p>
+        <button class="opportunity-more" id="opportunity-more" type="button" hidden>Daha fazla firma göster</button>
+      </section>
+    </div>
+  </main>
+
+  <aside class="atlas-panel" id="atlas-index" aria-labelledby="atlas-index-title" hidden>
+    <div class="atlas-panel-head">
+      <h2 id="atlas-index-title">Konumlar</h2>
+      <p id="atlas-index-summary"></p>
+      <label class="atlas-find">
+        <svg aria-hidden="true"><use href="#i-search"></use></svg>
+        <span class="sr-only" id="atlas-search-label">Şehir veya firma ara</span>
+        <input id="atlas-index-search" type="search" aria-labelledby="atlas-search-label" autocomplete="off">
+      </label>
+    </div>
+    <div class="atlas-panel-scroll" id="atlas-index-content"></div>
+    <div class="atlas-panel-foot" id="atlas-index-legend"></div>
+  </aside>
+
+  <main class="atlas-scene" id="atlas-scene" aria-labelledby="atlas-scene-title" hidden>
+    <header class="atlas-scene-head">
+      <div>
+        <a class="atlas-scene-path opportunity-atlas-back" id="opportunity-atlas-back" href="#/network" hidden><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Fırsatlar</a>
+        <button class="atlas-scene-path" id="atlas-scene-back" type="button" hidden><svg aria-hidden="true"><use href="#i-arrow"></use></svg>Dünya</button>
+        <h2 id="atlas-scene-title" aria-level="1">Dünya haritası</h2>
+        <p class="atlas-scene-caption" id="atlas-scene-caption">Firma konumlarını şehir bazında keşfet.</p>
+      </div>
+      <button class="atlas-control atlas-panel-toggle" id="atlas-panel-toggle" type="button" aria-expanded="false" aria-controls="atlas-index">
+        <svg aria-hidden="true"><use href="#i-list"></use></svg><span id="atlas-panel-toggle-label">Konumlar</span>
+      </button>
+    </header>
+    <div class="atlas-camera" id="atlas-tools" role="group" aria-label="Kamera kontrolleri">
+      <button class="atlas-control" id="atlas-zoom-in" type="button" title="Yakınlaştır" aria-label="Yakınlaştır">
+        <svg aria-hidden="true"><use href="#i-plus"></use></svg>
+      </button>
+      <button class="atlas-control" id="atlas-zoom-out" type="button" title="Uzaklaştır" aria-label="Uzaklaştır">
+        <svg aria-hidden="true"><use href="#i-minus"></use></svg>
+      </button>
+      <button class="atlas-control" id="reset-view" type="button" title="Kamerayı sıfırla" aria-label="Kamerayı sıfırla">
+        <svg aria-hidden="true"><use href="#i-radar"></use></svg>
+      </button>
+      <button class="atlas-control atlas-perspective" id="atlas-perspective" type="button" aria-label="3B perspektif" aria-pressed="true" title="2B / 3B perspektif" hidden>3B</button>
+      <button class="atlas-control" id="atlas-spin" type="button" title="Otomatik döndür" aria-label="Otomatik döndür" aria-pressed="false">
+        <svg aria-hidden="true"><use href="#i-sync"></use></svg>
+      </button>
+    </div>
+    <p class="atlas-gesture" id="hud-hint">Sürükle: döndür · Kaydır: yakınlaştır</p>
+    <div class="atlas-overview" id="atlas-overview" hidden>
+      <div class="atlas-overview-head"><span>Mini harita</span><kbd aria-hidden="true">K</kbd></div>
+      <canvas id="atlas-mini" tabindex="0" aria-label="Mini harita. Tıklayarak veya ok tuşlarıyla küreyi yönlendir."></canvas>
+      <span class="atlas-overview-credit" id="atlas-overview-credit">Natural Earth</span>
+    </div>
+  </main>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+
+  <div class="empty-state" id="empty-state" hidden>
+    <span class="empty-icon"><svg><use href="#i-radar"></use></svg></span>
+    <span class="eyebrow">RADAR SESSİZ</span>
+    <h2>İlk lead'ini grafiğe ekle.</h2>
+    <p>Bir niş ve şehir gir; Firecrawl siteleri tarasın. Sonuçlar burada 3D düğümler olarak belirsin.</p>
+    <button class="btn btn-primary" id="empty-scan" type="button">
+      <svg><use href="#i-plus"></use></svg><span>Taramayı başlat</span>
+    </button>
+  </div>
+
+  <aside class="atlas-panel atlas-hub" id="hub-panel" aria-labelledby="hub-title" hidden>
+    <div class="sheet-head">
+      <div class="sheet-title">
+        <span class="eyebrow" id="hub-kind">HUB</span>
+        <h2 id="hub-title">—</h2>
+        <p id="hub-meta"></p>
+      </div>
+      <button class="icon-btn" id="hub-close" type="button" aria-label="Kümelere dön"><svg><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="atlas-panel-scroll" id="hub-list"></div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost btn-sm" id="hub-clear" type="button"><svg><use href="#i-radar"></use></svg>Odağı temizle</button>
+    </div>
+  </aside>
+
+  <div class="palette" id="search-panel" role="dialog" aria-label="Lead, sektör veya şehir ara" hidden>
+    <div class="palette-head">
+      <svg><use href="#i-search"></use></svg>
+      <input id="search-input" type="text" placeholder="Lead, sektör, şehir ara…" autocomplete="off" spellcheck="false" aria-label="Arama">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="palette-results" id="search-results"></div>
+    <div class="palette-foot">
+      <span>↑ ↓ gez · Enter aç · Esc kapat</span>
+      <span id="search-count"></span>
+    </div>
+  </div>
+
+  <main class="management-page" id="history-panel" tabindex="-1" aria-labelledby="history-title" hidden>
+    <div class="management-inner">
+      <header class="management-hero">
+        <div>
+          <h2 id="history-title" aria-level="1">Tarama <em>geçmişi</em></h2>
+          <p>Son taramaların sonuçlarını ve işlem günlüklerini incele.</p>
+        </div>
+        <dl class="management-metrics">
+          <div><dt>Gösterilen tarama</dt><dd id="history-count">–</dd></div>
+          <div><dt>Tamamlanan</dt><dd id="history-done-count">–</dd></div>
+        </dl>
+      </header>
+
+      <div class="history-workspace">
+        <section class="history-index" aria-labelledby="history-index-title">
+          <header class="history-index-head">
+            <h3 id="history-index-title" aria-level="2">Taramalar</h3>
+            <button class="management-button" id="history-refresh" type="button">
+              <svg aria-hidden="true"><use href="#i-sync"></use></svg>Yenile
+            </button>
+          </header>
+          <label class="management-select">
+            <span>Durum</span>
+            <select id="history-filter" disabled>
+              <option value="">Tüm durumlar</option>
+              <option value="done">Tamamlandı</option>
+              <option value="active">Sırada veya çalışıyor</option>
+              <option value="attention">Başarısız veya kesildi</option>
+            </select>
+            <svg aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </label>
+          <p class="management-notice" id="history-notice" role="status" hidden></p>
+          <ul class="history-list" id="history-list" aria-label="Tarama kayıtları"></ul>
+        </section>
+        <section class="history-inspection" id="history-inspection" aria-labelledby="history-detail-title">
+          <div id="history-detail">
+            <h3 id="history-detail-title" class="sr-only">Tarama ayrıntıları</h3>
+            <p class="history-placeholder">Tarama kayıtları yükleniyor…</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <main class="management-page" id="settings-panel" tabindex="-1" aria-labelledby="settings-title" hidden>
+    <div class="management-inner">
+      <header class="management-hero settings-hero">
+        <div>
+          <h2 id="settings-title" aria-level="1">Ayarlar</h2>
+          <p>Yerel tarama bağlantısını, Obsidian arşivini ve firma verilerini yönet.</p>
+        </div>
+      </header>
+
+      <div class="settings-layout">
+        <section class="settings-card settings-engine" aria-labelledby="settings-engine-title">
+          <header class="settings-card-head">
+            <div>
+              <h3 id="settings-engine-title" aria-level="2">Firecrawl Local</h3>
+              <p>Tarama motoru</p>
+            </div>
+            <span class="badge" id="settings-firecrawl-badge">Kontrol ediliyor</span>
+          </header>
+          <dl class="settings-pairs">
+            <div><dt>Adres</dt><dd><code id="settings-firecrawl-url">–</code></dd></div>
+            <div><dt>Bağlantı durumu</dt><dd id="settings-firecrawl-status">–</dd></div>
+          </dl>
+          <button class="management-button" id="health-refresh" type="button">
+            <svg aria-hidden="true"><use href="#i-sync"></use></svg>Bağlantıyı test et
+          </button>
+        </section>
+
+        <section class="settings-card settings-storage" aria-labelledby="settings-storage-title">
+          <header class="settings-card-head">
+            <div><h3 id="settings-storage-title" aria-level="2">Obsidian</h3><p>Firma notlarının kaydedildiği klasör.</p></div>
+          </header>
+          <form id="settings-form" autocomplete="off">
+            <label class="settings-input">
+              <span>Vault klasörü</span>
+              <input id="settings-vault" placeholder="/Users/…/Obsidian/Vault">
+            </label>
+            <div class="settings-actions">
+              <button class="management-button management-primary" type="submit"><svg aria-hidden="true"><use href="#i-save"></use></svg>Yolu kaydet</button>
+              <button class="management-button" type="button" id="settings-sync"><svg aria-hidden="true"><use href="#i-sync"></use></svg>Senkronize et</button>
+            </div>
+          </form>
+          <p class="settings-note">Firma notları Obsidian’a yazılır. Obsidian’da yaptığın düzenlemeler LeadForge’a aktarılmaz.</p>
+        </section>
+
+        <section class="settings-card settings-map" aria-labelledby="settings-map-title">
+          <header class="settings-card-head">
+            <div><h3 id="settings-map-title" aria-level="2">Harita ve konum</h3><p>Firma koordinatları ve yerel harita önbelleği.</p></div>
+            <span class="badge" id="settings-geocode-badge">–</span>
+          </header>
+          <dl class="settings-pairs">
+            <div><dt>Konum çözümleme</dt><dd id="settings-geocode-status">–</dd></div>
+            <div><dt>Harita önbelleği</dt><dd id="settings-map-cache">–</dd></div>
+          </dl>
+          <div class="chips settings-geocode-chips" id="settings-geocode-chips"></div>
+          <div class="settings-actions">
+            <button class="management-button" id="settings-geocode-run" type="button"><svg aria-hidden="true"><use href="#i-pin"></use></svg>Bekleyenleri çöz</button>
+            <button class="management-button" id="settings-geocode-retry" type="button"><svg aria-hidden="true"><use href="#i-sync"></use></svg>Başarısızları dene</button>
+          </div>
+          <p class="settings-note">Adresler Nominatim ile çözümlenir. Daha önce yüklenen harita karoları yerel önbellekten açılabilir.</p>
+        </section>
+
+        <section class="settings-card settings-exports" aria-labelledby="settings-exports-title">
+          <header class="settings-card-head">
+            <div><h3 id="settings-exports-title" aria-level="2">Dışa aktarım</h3><p>Firma kayıtlarının tamamını indir.</p></div>
+          </header>
+          <div class="settings-downloads">
+            <a href="/api/export.csv" download>
+              <span class="settings-format">CSV</span><span>Tablo olarak indir</span><svg aria-hidden="true"><use href="#i-download"></use></svg>
+            </a>
+            <a href="/api/export.json" download>
+              <span class="settings-format">JSON</span><span>Yapılandırılmış veri indir</span><svg aria-hidden="true"><use href="#i-download"></use></svg>
+            </a>
+          </div>
+        </section>
+
+        <section class="settings-shortcuts" aria-labelledby="settings-shortcuts-title">
+          <h3 id="settings-shortcuts-title" aria-level="2">Klavye kısayolları</h3>
+          <dl>
+            <div><dt>Hızlı arama</dt><dd><kbd>⌘ K</kbd> <kbd>Ctrl K</kbd></dd></div>
+            <div><dt>Paneli kapat</dt><dd><kbd>Esc</kbd></dd></div>
+            <div><dt>3B görünümü döndür</dt><dd><kbd>← ↑ ↓ →</kbd></dd></div>
+            <div><dt>Yakınlaştır ve uzaklaştır</dt><dd><kbd>+</kbd> <kbd>−</kbd></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector" role="dialog" aria-label="Firma detayı" aria-hidden="true" hidden></aside>
+
+  <div class="overlay" id="overlay" hidden></div>
+
+  <div class="modal" id="scan-modal" role="dialog" aria-modal="true" aria-label="Yeni tarama" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">YENİ TARAMA</span>
+          <h2>Radarı çalıştır</h2>
+          <p>Serbest niş + şehir ya da doğrudan URL listesi.</p>
+        </div>
+        <button class="icon-btn" id="scan-modal-close" type="button" aria-label="Kapat"><svg><use href="#i-x"></use></svg></button>
+      </div>
+
+      <form id="scan-form" autocomplete="off">
+        <div class="segmented" role="tablist" aria-label="Tarama modu">
+          <button type="button" class="seg active" data-mode="search" role="tab" aria-selected="true">Arama sorgusu</button>
+          <button type="button" class="seg" data-mode="urls" role="tab" aria-selected="false">URL listesi</button>
+        </div>
+
+        <div id="search-fields">
+          <div class="field-grid">
+            <label class="field">
+              <span>Ne arıyorsun?</span>
+              <input name="query" id="scan-query" placeholder="diş kliniği, avukat, güzellik salonu…">
+            </label>
+            <label class="field">
+              <span>Nerede?</span>
+              <input name="location" id="scan-location" placeholder="Kadıköy, İstanbul, Berlin…">
+            </label>
+          </div>
+        </div>
+
+        <div id="urls-field" hidden>
+          <label class="field">
+            <span>URL'ler (her satıra bir tane)</span>
+            <textarea name="urls" id="scan-urls" rows="4" placeholder="https://example.com&#10;https://example.org"></textarea>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="field compact">
+            <span>Sonuç limiti</span>
+            <input type="number" name="limit" id="scan-limit" min="1" max="50" value="10">
+          </label>
+          <label class="field compact">
+            <span>Site başına sayfa</span>
+            <input type="number" name="maxPages" id="scan-max-pages" min="0" max="5" value="2">
+          </label>
+          <label class="check"><input type="checkbox" name="skipKnown" id="scan-skip-known" checked><span>Bilinenleri atla</span></label>
+          <label class="check"><input type="checkbox" name="skipDirectories" id="scan-skip-directories" checked><span>Dizin/sosyal atla</span></label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="scan-submit"><svg><use href="#i-spark"></use></svg>Taramayı başlat</button>
+          <span class="form-hint" id="scan-hint">Firecrawl Local üzerinden lokal tarama</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <section class="scan-hud" id="scan-hud" aria-live="polite" hidden>
+    <div class="scan-hud-head">
+      <div class="scan-hud-title">
+        <span class="eyebrow">CANLI TARAMA</span>
+        <h3 id="scan-hud-title">—</h3>
+      </div>
+      <div class="scan-hud-actions">
+        <span class="badge" id="scan-hud-status">hazır</span>
+        <button class="icon-btn" id="scan-hud-toggle" type="button" aria-label="Logları aç/kapat"><svg><use href="#i-chevron"></use></svg></button>
+        <button class="icon-btn" id="scan-hud-close" type="button" aria-label="Tarama panelini kapat"><svg><use href="#i-x"></use></svg></button>
+      </div>
+    </div>
+    <div class="progress-track"><i id="scan-hud-bar"></i></div>
+    <div class="chips" id="scan-hud-stats"></div>
+    <div class="log-terminal" id="scan-hud-log" aria-live="polite"></div>
+  </section>
+
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+  <div class="sr-only" id="sr-status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
